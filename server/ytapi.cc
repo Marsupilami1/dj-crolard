@@ -1,5 +1,6 @@
 #include "ytapi.h"
 #include "crow_all.h"
+#include "utils.h"
 #include <cpr/cpr.h>
 #include <sstream>
 
@@ -50,6 +51,16 @@ std::optional<Video> YtApi::Video(const std::string &id) {
     return video;
 }
 
+std::string JoinIds(const std::vector<SearchResult> &items) {
+    std::ostringstream oss;
+    for (size_t i = 0; i < items.size(); ++i) {
+        if (i != 0)
+            oss << ",";
+        oss << items[i].id;
+    }
+    return oss.str();
+}
+
 std::optional<std::vector<SearchResult>>
 YtApi::Search(const std::string &query) {
     cpr::Response r =
@@ -94,7 +105,25 @@ YtApi::Search(const std::string &query) {
             continue;
         results.emplace_back(
             item["id"]["videoId"].s(), item["snippet"]["title"].s(),
-            item["snippet"]["thumbnails"]["default"]["url"].s());
+            item["snippet"]["thumbnails"]["default"]["url"].s(),
+            std::chrono::seconds(0));
+    }
+
+    // Fetch video durations
+    r = cpr::Get(cpr::Url{"https://www.googleapis.com/youtube/v3/videos"},
+                 cpr::Parameters{{"id", JoinIds(results)},
+                                 {"part", "snippet,contentDetails"},
+                                 {"key", api_key_}});
+
+    if (r.status_code != 200) {
+        return std::nullopt;
+    }
+
+    yt_data = crow::json::load(r.text);
+
+    for (auto &&[result, item] :
+         std::views::zip(results, yt_data["items"].lo())) {
+        result.duration = ParseISO8601(item["contentDetails"]["duration"].s());
     }
 
     return results;

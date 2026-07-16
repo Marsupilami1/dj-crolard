@@ -14,6 +14,7 @@ struct SearchResult {
     std::string id;
     std::string title;
     std::string thumbnail;
+    std::chrono::seconds duration;
 };
 
 using Ms = std::chrono::milliseconds;

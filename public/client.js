@@ -171,6 +171,14 @@ function search() {
 	}
 }
 
+function formatDuration(totalSeconds) {
+	const hours = Math.floor(totalSeconds / 3600);
+	const minutes = Math.floor((totalSeconds % 3600) / 60);
+	const seconds = Math.floor(totalSeconds % 60);
+	const fmt = new Intl.DurationFormat("en", { style: "digital" });
+	return fmt.format({ hours, minutes, seconds });
+}
+
 // WebSocket Events
 ws.onmessage = (event) => {
 	console.log("Message received from server");
@@ -215,6 +223,9 @@ ws.onmessage = (event) => {
 							/>
 							<div class="flex flex-1 text-zinc-100">
 								${item.title}
+							</div>
+							<div class="text-zinc-200">
+								${formatDuration(item.duration)}
 							</div>
 							<i
 								class="hidden group-hover:inline bi bi-plus text-4xl"

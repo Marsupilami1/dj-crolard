@@ -60,9 +60,12 @@ crow::json::wvalue SearchResponse::Payload() const {
     items.reserve(payload_.size());
     std::transform(payload_.begin(), payload_.end(), std::back_inserter(items),
                    [](const auto &item) -> crow::json::wvalue {
-                       return {{"id", item.id},
-                               {"title", item.title},
-                               {"thumbnail", item.thumbnail}};
+                       return {
+                           {"id", item.id},
+                           {"title", item.title},
+                           {"thumbnail", item.thumbnail},
+                           {"duration", item.duration.count()},
+                       };
                    });
     return items;
 }
