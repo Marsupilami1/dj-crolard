@@ -84,6 +84,7 @@ function renderQueue() {
 			<div class="item-content">
 			  <span class="index">${i + 1}</span><div class="overflow-hidden"><div class="li-title">${item.title}</div></div>
 			</div>
+            <span class="font-mono text-sm">${formatDuration(item.duration)}</span>
 			<button class="search-btn" onclick="window.open('https://youtube.com/watch/?v=${item.id}', '_blank')"><i class="bi bi-youtube text-xl"></i></button>
 			<button class="delete-btn" onclick="askDelete(${i})"><i class="bi bi-trash text-xl"></i></button>
 		  </li>`,
@@ -208,6 +209,9 @@ ws.onmessage = (event) => {
 		renderQueue();
 	}
 	if (data.message == "search-response") {
+		// TODO:
+		// The information has already been fetched to be displayed in the dropdown.
+		// We could add a 'addx' message that gives the id + title + duration.
 		console.log(data.payload);
 		if (payload.length == 0) {
 			search_results.innerHTML = "<div> No result found :/</div>";
@@ -224,7 +228,7 @@ ws.onmessage = (event) => {
 							<div class="flex flex-1 text-zinc-100">
 								${item.title}
 							</div>
-							<div class="text-zinc-200">
+							<div class="font-mono text-sm text-zinc-200">
 								${formatDuration(item.duration)}
 							</div>
 							<i

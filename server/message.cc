@@ -45,7 +45,9 @@ crow::json::wvalue Queue::Payload() const {
     items.reserve(payload_.size());
     std::transform(payload_.begin(), payload_.end(), std::back_inserter(items),
                    [](const auto &video) -> crow::json::wvalue {
-                       return {{"id", video.id}, {"title", video.title}};
+                       return {{"id", video.id},
+                               {"title", video.title},
+                               {"duration", video.duration.count()}};
                    });
     return items;
 }
