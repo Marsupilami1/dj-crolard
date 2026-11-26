@@ -6,13 +6,13 @@
 
 using namespace dj;
 
-
 static Ms GetCurrentTime() {
     return std::chrono::duration_cast<Ms>(
         std::chrono::system_clock::now().time_since_epoch());
 }
 
-Room::Room(asio::io_context &timer_ioc) : playing_(true), timer_(timer_ioc), sweep_timer_(timer_ioc) {
+Room::Room(asio::io_context &timer_ioc)
+    : playing_(true), timer_(timer_ioc), sweep_timer_(timer_ioc) {
     ScheduleSweep();
 }
 
@@ -20,7 +20,7 @@ Room::~Room() {
     timer_.cancel();
     sweep_timer_.cancel();
     for (auto &[_, client] : clients_) {
-      client->Close("Room has been closed");
+        client->Close("Room has been closed");
     }
 }
 
@@ -158,11 +158,14 @@ void Room::Broadcast(const msg::OutMessage &msg) {
 
 void Room::ScheduleSweep() {
     sweep_timer_.expires_after(kSweepInterval);
-    sweep_timer_.async_wait([this](const asio::error_code &ec){Sweep(ec);});
+    sweep_timer_.async_wait([this](const asio::error_code &ec) { Sweep(ec); });
 }
 
 void Room::Sweep(const asio::error_code &ec) {
-    if (ec == asio::error::operation_aborted) return;
+    if (ec == asio::error::operation_aborted)
+        return;
+
+    CROW_LOG_INFO << "Sweeping inactive clients";
 
     bool removed = false;
 
@@ -171,6 +174,8 @@ void Room::Sweep(const asio::error_code &ec) {
         const auto now = Clock::now();
         for (auto it = clients_.begin(); it != clients_.end();) {
             if (it->second->IsExpired(now, kClientTimeout)) {
+                CROW_LOG_INFO << "Close unactive client: "
+                              << &(it->second->conn());
                 it->second->Close("timeout");
                 it = clients_.erase(it);
                 removed = true;
@@ -179,6 +184,7 @@ void Room::Sweep(const asio::error_code &ec) {
             }
         }
     }
-    if (removed) SendViewers ();
+    if (removed)
+        SendViewers();
     ScheduleSweep();
 }

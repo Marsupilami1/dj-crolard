@@ -103,7 +103,10 @@ int main(int argc, char *argv[]) {
             crow::json::rvalue payload = req["payload"];
 
             // Message dispatch
-            if (req["message"] == "ping") return;
+            if (req["message"] == "ping") {
+                CROW_LOG_INFO << "Got pinged from " << &conn;
+                return;
+            }
             if (req["message"] == "add") {
                 const std::string video_id = payload.s();
                 CROW_LOG_INFO << "Adding video: " << video_id;

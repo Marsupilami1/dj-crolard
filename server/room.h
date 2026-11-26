@@ -62,7 +62,7 @@ class Room {
     static constexpr auto kClientTimeout = std::chrono::seconds(30);
 
     asio::steady_timer timer_;
-  asio::steady_timer sweep_timer_;
+    asio::steady_timer sweep_timer_;
 };
 
 } // namespace dj
