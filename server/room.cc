@@ -1,26 +1,33 @@
 #include "room.h"
+#include "client.h"
 #include "utils.h"
+#include <asio/error.hpp>
+#include <memory>
 
 using namespace dj;
+
 
 static Ms GetCurrentTime() {
     return std::chrono::duration_cast<Ms>(
         std::chrono::system_clock::now().time_since_epoch());
 }
 
-Room::Room(asio::io_context &timer_ioc) : playing_(true), timer_(timer_ioc) {}
+Room::Room(asio::io_context &timer_ioc) : playing_(true), timer_(timer_ioc), sweep_timer_(timer_ioc) {
+    ScheduleSweep();
+}
 
 Room::~Room() {
     timer_.cancel();
-    for (auto conn : clients_) {
-        conn->close("Room has been closed");
+    sweep_timer_.cancel();
+    for (auto &[_, client] : clients_) {
+      client->Close("Room has been closed");
     }
 }
 
 std::lock_guard<std::mutex> Room::Lock() { return std::lock_guard(mutex_); }
 
 void Room::AddClient(crow::websocket::connection *conn) {
-    clients_.insert(conn);
+    clients_.try_emplace(conn, std::make_unique<Client>(conn));
 }
 
 void Room::RemoveClient(crow::websocket::connection *conn) {
@@ -38,6 +45,11 @@ void Room::Greet(crow::websocket::connection &conn) {
 
     // TODO: a dedicated greet message would be better
     // Currently if a client joins a paused room, it will see the video playing
+}
+
+void Room::Touch(crow::websocket::connection *conn) {
+    if (auto it = clients_.find(conn); it != clients_.end())
+        it->second->Touch();
 }
 
 void Room::Add(const Video &video) {
@@ -120,6 +132,8 @@ void Room::SendQueue(crow::websocket::connection &conn) {
     conn.send_text(msg.Serialize());
 }
 
+void Room::SendQueue(Client &client) { SendQueue(client.conn()); }
+
 void Room::SendSync() {
     auto elapsed_time = GetCurrentTime() - start_time_;
     auto msg = msg::Sync(current_video_, elapsed_time);
@@ -132,10 +146,39 @@ void Room::SendSync(crow::websocket::connection &conn) {
     conn.send_text(msg.Serialize());
 }
 
+void Room::SendSync(Client &client) { SendSync(client.conn()); }
+
 void Room::SendPause() { Broadcast(msg::Pause()); }
 
 void Room::Broadcast(const msg::OutMessage &msg) {
-    for (auto &client : clients_) {
-        client->send_text(msg.Serialize());
+    for (auto &[_, client] : clients_) {
+        client->conn().send_text(msg.Serialize());
     }
+}
+
+void Room::ScheduleSweep() {
+    sweep_timer_.expires_after(kSweepInterval);
+    sweep_timer_.async_wait([this](const asio::error_code &ec){Sweep(ec);});
+}
+
+void Room::Sweep(const asio::error_code &ec) {
+    if (ec == asio::error::operation_aborted) return;
+
+    bool removed = false;
+
+    {
+        std::lock_guard<std::mutex> _(mutex_);
+        const auto now = Clock::now();
+        for (auto it = clients_.begin(); it != clients_.end();) {
+            if (it->second->IsExpired(now, kClientTimeout)) {
+                it->second->Close("timeout");
+                it = clients_.erase(it);
+                removed = true;
+            } else {
+                it++;
+            }
+        }
+    }
+    if (removed) SendViewers ();
+    ScheduleSweep();
 }

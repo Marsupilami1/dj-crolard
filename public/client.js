@@ -35,6 +35,11 @@ window.onload = function () {
 	// information
 	renderQueue();
 	renderViewers();
+    
+    // heartbeat
+    setInterval(() => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ message: "ping", payload: null }));
+    }, 10000);
 };
 
 function openDropdown() {

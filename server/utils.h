@@ -18,4 +18,5 @@ struct SearchResult {
 };
 
 using Ms = std::chrono::milliseconds;
+using Clock = std::chrono::steady_clock;
 } // namespace dj

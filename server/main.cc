@@ -94,10 +94,16 @@ int main(int argc, char *argv[]) {
             CROW_LOG_DEBUG << "Websocket message (" << conn.get_remote_ip()
                            << ")";
 
+            // Client is alive
+            {
+                std::lock_guard _(room.Lock());
+                room.Touch(&conn);
+            }
             crow::json::rvalue req = crow::json::load(message);
             crow::json::rvalue payload = req["payload"];
 
             // Message dispatch
+            if (req["message"] == "ping") return;
             if (req["message"] == "add") {
                 const std::string video_id = payload.s();
                 CROW_LOG_INFO << "Adding video: " << video_id;
