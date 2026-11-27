@@ -1,4 +1,4 @@
-let ws = new WebSocket("/ws");
+let ws = new WebSocket("/ws?room=league");
 let player;
 let currentVideoId = null;
 let currentVideoStartTime = null;
