@@ -20,35 +20,35 @@ class Room {
     Room(asio::io_context &timer_ioc);
     virtual ~Room();
 
-    std::lock_guard<std::mutex> Lock();
 
-    void AddClient(crow::websocket::connection *conn);
+    void AddClient(crow::websocket::connection &conn);
     void RemoveClient(crow::websocket::connection *conn);
-    void Greet(crow::websocket::connection &conn);
     void Touch(crow::websocket::connection *conn);
 
     void Add(const Video &video);
     void Delete(const std::size_t &index);
     void Clear();
     void Next();
-    void Next(const asio::error_code &ec);
     void Pause();
     void Reorder(const std::vector<int64_t> &q_permut);
-
-    void SendViewers();
-    void SendQueue();
-    void SendQueue(crow::websocket::connection &conn);
-    void SendQueue(Client &client);
-    void SendSync();
-    void SendSync(crow::websocket::connection &conn);
-    void SendSync(Client &client);
-    void SendPause();
 
     void ScheduleSweep();
     void Sweep(const asio::error_code &ec);
 
   private:
+    void GreetLocked(crow::websocket::connection &conn);
     void Broadcast(const msg::OutMessage &msg);
+    void Next(const asio::error_code &ec);
+
+    void SendViewersLocked();
+    void SendQueueLocked();
+    void SendQueueLocked(crow::websocket::connection &conn);
+    void SendQueueLocked(Client &client);
+    void SendSyncLocked();
+    void SendSyncLocked(crow::websocket::connection &conn);
+    void SendSyncLocked(Client &client);
+    void SendPauseLocked();
+
 
     std::mutex mutex_;
     Video current_video_;

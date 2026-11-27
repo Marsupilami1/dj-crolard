@@ -77,16 +77,11 @@ int main(int argc, char *argv[]) {
     CROW_WEBSOCKET_ROUTE(app, "/ws")
         .onopen([&](crow::websocket::connection &conn) {
             CROW_LOG_INFO << "Websocket open (" << conn.get_remote_ip() << ")";
-
-            std::lock_guard _(room.Lock());
-            room.AddClient(&conn);
-            room.Greet(conn);
+            room.AddClient(conn);
         })
         .onclose([&](crow::websocket::connection &conn,
                      const std::string &reason, uint16_t with_status_code) {
             CROW_LOG_INFO << "Websocket close (" << conn.get_remote_ip() << ")";
-
-            std::lock_guard _(room.Lock());
             room.RemoveClient(&conn);
         })
         .onmessage([&](crow::websocket::connection &conn,
@@ -95,18 +90,12 @@ int main(int argc, char *argv[]) {
                            << ")";
 
             // Client is alive
-            {
-                std::lock_guard _(room.Lock());
-                room.Touch(&conn);
-            }
+            room.Touch(&conn);
             crow::json::rvalue req = crow::json::load(message);
             crow::json::rvalue payload = req["payload"];
 
             // Message dispatch
-            if (req["message"] == "ping") {
-                CROW_LOG_INFO << "Got pinged from " << &conn;
-                return;
-            }
+            if (req["message"] == "ping") return;
             if (req["message"] == "add") {
                 const std::string video_id = payload.s();
                 CROW_LOG_INFO << "Adding video: " << video_id;
@@ -120,7 +109,6 @@ int main(int argc, char *argv[]) {
                 }
 
                 dj::Video video = info.value();
-                std::lock_guard _(room.Lock());
                 room.Add(video);
                 return;
             }
@@ -148,28 +136,22 @@ int main(int argc, char *argv[]) {
                 const std::size_t index = payload.i();
                 CROW_LOG_INFO << "Deleting video: " << index;
 
-                std::lock_guard _(room.Lock());
                 room.Delete(index);
                 return;
             }
             if (req["message"] == "next") {
                 CROW_LOG_INFO << "Next video";
-                std::lock_guard _(room.Lock());
                 room.Next();
                 return;
             }
             if (req["message"] == "pause") {
                 // "pause" event can also resume the video
                 CROW_LOG_INFO << "Pause";
-
-                std::lock_guard _(room.Lock());
                 room.Pause();
                 return;
             }
             if (req["message"] == "clear") {
                 CROW_LOG_INFO << "Clearing queue";
-
-                std::lock_guard _(room.Lock());
                 room.Clear();
                 return;
             }
@@ -181,8 +163,6 @@ int main(int argc, char *argv[]) {
                     lo.begin(), lo.end(), std::back_inserter(q_permut),
                     [](const auto &item) -> int64_t { return item.i(); });
                 CROW_LOG_INFO << "Reordering queue";
-
-                std::lock_guard _(room.Lock());
                 room.Reorder(q_permut);
                 return;
             }
