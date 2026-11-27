@@ -11,14 +11,11 @@ static Ms GetCurrentTime() {
         std::chrono::system_clock::now().time_since_epoch());
 }
 
-Room::Room(asio::io_context &timer_ioc)
-    : playing_(true), timer_(timer_ioc), sweep_timer_(timer_ioc) {
-    ScheduleSweep();
-}
+Room::Room(const std::string &name, asio::io_context &timer_ioc)
+    : name_(name), playing_(true), timer_(timer_ioc) {}
 
 Room::~Room() {
     timer_.cancel();
-    sweep_timer_.cancel();
     for (auto &[_, client] : clients_) {
         client->Close("Room has been closed");
     }
@@ -37,6 +34,8 @@ void Room::RemoveClient(crow::websocket::connection *conn) {
     SendViewersLocked();
 }
 
+bool Room::IsEmpty() const { return clients_.empty(); }
+
 void Room::GreetLocked(crow::websocket::connection &conn) {
     // When a client join the room:
     if (playing_)
@@ -46,12 +45,6 @@ void Room::GreetLocked(crow::websocket::connection &conn) {
 
     // TODO: a dedicated greet message would be better
     // Currently if a client joins a paused room, it will see the video playing
-}
-
-void Room::Touch(crow::websocket::connection *conn) {
-    std::lock_guard _(mutex_);
-    if (auto it = clients_.find(conn); it != clients_.end())
-        it->second->Touch();
 }
 
 void Room::Add(const Video &video) {
@@ -131,6 +124,8 @@ void Room::Reorder(const std::vector<int64_t> &q_permut) {
     SendQueueLocked();
 }
 
+std::string Room::name() const { return name_; }
+
 void Room::SendViewersLocked() { Broadcast(msg::Viewers(clients_.size())); }
 
 void Room::SendQueueLocked() { Broadcast(msg::Queue(queue_)); }
@@ -162,37 +157,4 @@ void Room::Broadcast(const msg::OutMessage &msg) {
     for (auto &[_, client] : clients_) {
         client->conn().send_text(msg.Serialize());
     }
-}
-
-void Room::ScheduleSweep() {
-    sweep_timer_.expires_after(kSweepInterval);
-    sweep_timer_.async_wait([this](const asio::error_code &ec) { Sweep(ec); });
-}
-
-void Room::Sweep(const asio::error_code &ec) {
-    if (ec == asio::error::operation_aborted)
-        return;
-
-    CROW_LOG_INFO << "Sweeping inactive clients";
-
-    bool removed = false;
-
-    {
-        std::lock_guard<std::mutex> _(mutex_);
-        const auto now = Clock::now();
-        for (auto it = clients_.begin(); it != clients_.end();) {
-            if (it->second->IsExpired(now, kClientTimeout)) {
-                CROW_LOG_INFO << "Close unactive client: "
-                              << &(it->second->conn());
-                it->second->Close("timeout");
-                it = clients_.erase(it);
-                removed = true;
-            } else {
-                it++;
-            }
-        }
-    }
-    if (removed)
-        SendViewersLocked();
-    ScheduleSweep();
 }

@@ -1,4 +1,8 @@
-let ws = new WebSocket("/ws?room=league");
+// Get the room name from url and open the websocket connection
+let roomName = window.location.pathname.split("/").pop();
+let ws = new WebSocket(`/ws?room=${roomName}`);
+
+// Client state
 let player;
 let currentVideoId = null;
 let currentVideoStartTime = null;
@@ -35,11 +39,12 @@ window.onload = function () {
 	// information
 	renderQueue();
 	renderViewers();
-    
-    // heartbeat
-    setInterval(() => {
-      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ message: "ping", payload: null }));
-    }, 10000);
+
+	// heartbeat
+	setInterval(() => {
+		if (ws.readyState === WebSocket.OPEN)
+			ws.send(JSON.stringify({ message: "ping", payload: null }));
+	}, 10000);
 };
 
 function openDropdown() {
