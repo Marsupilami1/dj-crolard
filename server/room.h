@@ -32,6 +32,8 @@ class Room {
     void Reorder(const std::vector<int64_t> &q_permut);
 
     std::string name() const;
+    Video current_video() const;
+    int ClientCount() const;
 
   private:
     void GreetLocked(crow::websocket::connection &conn);

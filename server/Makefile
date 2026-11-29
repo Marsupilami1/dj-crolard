@@ -1,5 +1,6 @@
 CXX = clang++
-CXXFLAGS = -O3 -march=native -std=c++23 -Wall -DCROW_ENABLE_DEBUG -DCROW_ENABLE_COMPRESSION
+CXXFLAGS = -O2 -march=native -std=c++23 -Wall -DCROW_ENABLE_DEBUG -DCROW_ENABLE_COMPRESSION
+# CXXFLAGS = -Og -ggdb -fsanitize=address -std=c++23 -Wall -DCROW_ENABLE_DEBUG -DCROW_ENABLE_COMPRESSION
 LDFLAGS = -lpthread -lz -lcpr
 
 # Precompiled header stuff

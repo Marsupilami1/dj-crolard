@@ -48,14 +48,10 @@ int main(int argc, char *argv[]) {
     CROW_LOG_INFO << "Starting Server";
 
     crow::mustache::set_global_base("templates");
-
-    CROW_ROUTE(app, "/")([](const crow::request &, crow::response &res) {
-        // TODO: current index must become jukebox and be templated by the room
-        // name
-        // TODO: Write a brand new index.html displaying rooms, with character
-        // customization, nickname etc
-        res.set_static_file_info("public/index.html");
-        res.end();
+    CROW_ROUTE(app, "/")([&]() {
+        auto page = crow::mustache::load("index.html");
+        crow::json::wvalue ctx = room_manager.GetSummary();
+        return page.render(ctx);
     });
 
     CROW_ROUTE(app,

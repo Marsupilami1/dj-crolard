@@ -47,7 +47,7 @@ std::optional<Video> YtApi::Video(const std::string &id) {
     auto duration =
         ParseISO8601(yt_data["items"][0]["contentDetails"]["duration"].s());
 
-    dj::Video video{id, title, duration};
+    dj::Video video{id, title, "thumbnail", duration};
     return video;
 }
 

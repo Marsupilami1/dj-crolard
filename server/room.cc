@@ -38,10 +38,12 @@ bool Room::IsEmpty() const { return clients_.empty(); }
 
 void Room::GreetLocked(crow::websocket::connection &conn) {
     // When a client join the room:
-    if (playing_)
+    if (playing_) {
         SendSyncLocked(conn); // Synchronize it
-    SendQueueLocked(conn);    // Send it the queue
-    SendViewersLocked();      // Tell everybody than someone joined
+    }
+
+    SendQueueLocked(conn); // Send it the queue
+    SendViewersLocked();   // Tell everybody than someone joined
 
     // TODO: a dedicated greet message would be better
     // Currently if a client joins a paused room, it will see the video playing
@@ -125,6 +127,10 @@ void Room::Reorder(const std::vector<int64_t> &q_permut) {
 }
 
 std::string Room::name() const { return name_; }
+
+Video Room::current_video() const { return current_video_; };
+
+int Room::ClientCount() const { return clients_.size(); }
 
 void Room::SendViewersLocked() { Broadcast(msg::Viewers(clients_.size())); }
 

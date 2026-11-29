@@ -20,6 +20,8 @@ class RoomManager {
     void HandleMessage(crow::websocket::connection &conn,
                        const crow::json::rvalue &req);
 
+    crow::json::wvalue GetSummary() const;
+
   private:
     Room *GetRoom(crow::websocket::connection *conn);
     Room *GetRoom(const std::string &name);

@@ -2,6 +2,10 @@
 #include <memory>
 
 using namespace dj;
+
+RoomManager::RoomManager(asio::io_context *ioc, dj::YtApi &yt)
+    : yt_(yt), ioc_(ioc) {};
+
 void RoomManager::AddClient(const std::string &name,
                             crow::websocket::connection *conn) {
     auto room = GetRoom(name);
@@ -108,8 +112,22 @@ void RoomManager::HandleMessage(crow::websocket::connection &conn,
     CROW_LOG_WARNING << "Received unknown message: " << req["message"];
 }
 
-RoomManager::RoomManager(asio::io_context *ioc, dj::YtApi &yt)
-    : yt_(yt), ioc_(ioc) {};
+crow::json::wvalue RoomManager::GetSummary() const {
+    std::vector<crow::json::wvalue> rooms;
+
+    for (const auto &[name, room] : rooms_) {
+        crow::json::wvalue room_info = {};
+        room_info["name"] = room->name();
+        room_info["clients"] = room->ClientCount();
+        Video current_video = room->current_video();
+        room_info["video_title"] = current_video.title;
+        room_info["thumbnail"] = current_video.thumbnail;
+        rooms.push_back(room_info);
+    }
+
+    crow::json::wvalue ctx{{"rooms", rooms}};
+    return ctx;
+}
 
 Room *RoomManager::GetRoom(crow::websocket::connection *conn) {
     return GetRoom(conn_rooms_[conn]);

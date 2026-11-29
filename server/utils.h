@@ -7,6 +7,7 @@ namespace dj {
 struct Video {
     std::string id;
     std::string title;
+    std::string thumbnail;
     std::chrono::seconds duration;
 };
 
