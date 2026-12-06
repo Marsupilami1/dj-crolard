@@ -8,6 +8,8 @@ RoomManager::RoomManager(asio::io_context *ioc, dj::YtApi &yt)
 
 void RoomManager::AddClient(const std::string &name,
                             crow::websocket::connection *conn) {
+    if (name.empty())
+        return;
     auto room = GetRoom(name);
 
     if (room == nullptr) {
