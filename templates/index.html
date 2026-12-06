@@ -25,25 +25,31 @@
 			</div>
 		</div>
 		<div class="w-300 mt-20">
-			<div class="grid grid-cols-4 gap-6">
+			<div class="flex flex-col gap-6">
 				{{#rooms}}
-				<div
-					class="relative h-40 aspect-video hover:scale-110 duration-100 cursor-pointer"
-				>
-					<img
-						src="{{thumbnail}}"
-						class="absolute blur-sm h-40 aspect-video -z-10 rounded-lg"
-					/>
-					<div class="flex flex-col h-40 items-center justify-center z-10">
-						<span class="font-bold text-4xl m-1 text-shadow-lg">{{name}}</span>
-						<span class="font-bold text-lg m-1 text-shadow-lg"
-							>{{video_title}}
-						</span>
-						<span class="font-bold text-lg m-1 text-shadow-lg"
-							>{{clients}} listening
-						</span>
+				<a href="/room/{{name}}">
+					<div
+						class="flex justify-between w-full h-40 aspect-video hover:border-1 duration-100 cursor-pointer bg-mist-900"
+					>
+						<div class="flex flex-col h-full justify-center p-6">
+							<span class="font-bold text-4xl m-1 text-shadow-lg"
+								>{{name}}</span
+							>
+							<span class="font-bold text-lg m-1 text-shadow-lg">
+								{{clients}} listening
+							</span>
+						</div>
+						<div class="flex flex-col h-full items-left justify-center p-6">
+							<span class="font-bold text-lg m-1 text-shadow-lg w-100 truncate">
+								{{video_title}}
+							</span>
+						</div>
+						<img
+							src="{{thumbnail}}"
+							class="h-full aspect-video rounded-lg self-end"
+						/>
 					</div>
-				</div>
+				</a>
 				{{/rooms}}
 			</div>
 		</div>

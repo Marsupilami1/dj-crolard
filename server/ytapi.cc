@@ -44,10 +44,12 @@ std::optional<Video> YtApi::Video(const std::string &id) {
 
     crow::json::rvalue yt_data = crow::json::load(r.text);
     std::string title = yt_data["items"][0]["snippet"]["title"].s();
+    std::string thumbnail =
+        yt_data["items"][0]["snippet"]["thumbnails"]["default"]["url"].s();
     auto duration =
         ParseISO8601(yt_data["items"][0]["contentDetails"]["duration"].s());
 
-    dj::Video video{id, title, "thumbnail", duration};
+    dj::Video video{id, title, thumbnail, duration};
     return video;
 }
 

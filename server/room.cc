@@ -71,8 +71,7 @@ void Room::Clear() {
 
 void Room::Next() {
     std::lock_guard _(mutex_);
-    // TODO: Make a better idle state
-    if (clients_.size() == 0)
+    if (current_video_.title.empty() && queue_.empty())
         return;
 
     start_time_ = GetCurrentTime();
