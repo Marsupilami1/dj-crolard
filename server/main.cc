@@ -51,6 +51,7 @@ int main(int argc, char *argv[]) {
     CROW_ROUTE(app, "/")([&]() {
         auto page = crow::mustache::load("index.html");
         crow::json::wvalue ctx = room_manager.GetSummary();
+        CROW_LOG_INFO << ctx.dump();
         return page.render(ctx);
     });
 
